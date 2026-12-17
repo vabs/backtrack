@@ -1,0 +1,1773 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Backtrack | Pain diary</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23155949'/%3E%3Cpath d='M4 17h6l4-9 5 16 3-7h6' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f6f0;
+        --panel: #fffefa;
+        --ink: #173a32;
+        --muted: #576962;
+        --line: #dcded5;
+        --base: #f4f5ef;
+        --edge: #d5dacf;
+        --accent: #16644f;
+        --on: #fff;
+        --soft: #e2efe6;
+        --danger: #a1352d;
+        --morning: #b66015;
+        --walk: #17735c;
+        --evening: #565aaa;
+        --sun: #efbc67;
+        --far: #dce8d8;
+        --mid: #bcd6c0;
+        --near: #8fbcaa;
+        --front: #5b9783;
+        --land-line: #81b39c;
+        --pad: 28px;
+        --nav: 0px;
+        font:
+          16px/1.48 system-ui,
+          -apple-system,
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        accent-color: var(--accent);
+        caret-color: var(--accent);
+        scrollbar-color: var(--edge) var(--bg);
+        scroll-padding: 20px 0 calc(100px + var(--nav));
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden],
+      .symbols,
+      :is([role="status"], #storage-error):empty {
+        display: none !important;
+      }
+      body,
+      p,
+      h1,
+      h2,
+      h3,
+      dl,
+      dd {
+        margin: 0;
+      }
+      ::selection {
+        background: var(--accent);
+        color: var(--on);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      summary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        border: 0;
+        cursor: pointer;
+        background: transparent;
+        border-radius: 9px;
+        min-height: 44px;
+        padding: 0 12px;
+        touch-action: manipulation;
+      }
+      summary {
+        display: flex;
+        justify-content: flex-start;
+        list-style: none;
+        padding: 0;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      #save:disabled {
+        opacity: 1;
+        background: var(--soft);
+        color: var(--accent);
+      }
+      button:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+      :focus-visible,
+      .option:has(:focus-visible) {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      [tabindex="-1"]:focus {
+        outline: none;
+      }
+      svg:not(.landscape, #chart, .symbols) {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+        flex: none;
+      }
+      nav {
+        display: none;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .wrap {
+        width: min(1100px, 94%);
+        margin-inline: auto;
+      }
+      .bar,
+      .brand,
+      .privacy,
+      .date-controls,
+      .date-group,
+      .mark,
+      .save-actions,
+      .legend,
+      .score-title,
+      .legend span {
+        display: flex;
+        align-items: center;
+      }
+      .bar,
+      .score-title {
+        justify-content: space-between;
+        gap: 10px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+      }
+      header .bar {
+        min-height: 80px;
+        gap: 22px;
+      }
+      .brand,
+      h1,
+      h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        letter-spacing: -0.035em;
+        font-weight: 500;
+        line-height: 1.12;
+      }
+      .brand {
+        font-size: 1.75rem;
+        gap: 11px;
+        font-weight: 600;
+      }
+      .mark {
+        width: 39px;
+        height: 39px;
+        border-radius: 12px;
+        background: var(--accent);
+        color: var(--on);
+        justify-content: center;
+      }
+      .mark svg {
+        min-width: 26px;
+        min-height: 26px;
+      }
+      .privacy {
+        margin-left: auto;
+        gap: 6px;
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+      .privacy svg,
+      .legend svg,
+      #copy svg {
+        max-width: 16px;
+        max-height: 16px;
+      }
+      #settings,
+      #import,
+      #more,
+      .date-group {
+        border: 1px solid var(--edge);
+        background: var(--panel);
+        border-radius: 11px;
+      }
+      #settings {
+        padding-inline: 15px;
+      }
+      #entry-head {
+        margin-block: 34px 24px;
+      }
+      h1 {
+        font-size: clamp(2.15rem, 4vw, 2.75rem);
+      }
+      h2 {
+        font-size: 1.73rem;
+      }
+      h3 {
+        font-size: 1.08rem;
+        margin-top: 24px;
+      }
+      .date-controls {
+        gap: 8px;
+      }
+      .date-group {
+        position: relative;
+      }
+      .date-group button {
+        min-width: 44px;
+        padding-inline: 8px;
+      }
+      .left {
+        transform: rotate(90deg);
+      }
+      .right {
+        transform: rotate(-90deg);
+      }
+      #pick-date {
+        min-width: 190px;
+        gap: 10px;
+      }
+      #pick-date svg,
+      #today,
+      #copy,
+      .clear,
+      #more,
+      #extras summary > svg:first-child {
+        color: var(--accent);
+      }
+      #date {
+        left: 40px;
+        bottom: 0;
+      }
+      #date.fallback {
+        position: static;
+        clip-path: none;
+        opacity: 1;
+        width: 155px;
+        height: 44px;
+        pointer-events: auto;
+        border: 0;
+        background: var(--panel);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .panel,
+      dialog {
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: var(--pad);
+        min-width: 0;
+      }
+      .entry {
+        padding-bottom: 0;
+      }
+      .side {
+        display: grid;
+        gap: 20px;
+        min-width: 0;
+      }
+      .hint,
+      .explain,
+      footer,
+      dialog p,
+      .detail-data,
+      dt,
+      #detail-count {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 400;
+      }
+      .hint {
+        margin-top: 7px;
+      }
+      #scales {
+        margin: 24px 0 26px;
+        display: grid;
+        gap: 23px;
+      }
+      .score-title,
+      label[for="notes"],
+      dialog label {
+        font-weight: 600;
+        min-height: 26px;
+      }
+      .score-title > span {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .score-title svg {
+        min-width: 22px;
+        min-height: 22px;
+        color: var(--tone);
+      }
+      .morning {
+        --tone: var(--morning);
+      }
+      .walk {
+        --tone: var(--walk);
+      }
+      .evening {
+        --tone: var(--evening);
+      }
+      .clear {
+        font-size: 0.82rem;
+        min-height: 32px;
+        margin: -3px 0;
+        padding: 0 5px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .scale,
+      .options {
+        display: grid;
+        grid-template-columns: repeat(11, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .option {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        font-size: 1rem;
+        font-weight: 550;
+        background: var(--base);
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        cursor: pointer;
+        font-variant-numeric: tabular-nums;
+        touch-action: manipulation;
+      }
+      .option input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .option:has(:checked),
+      .primary {
+        background: var(--accent);
+        color: var(--on);
+        border-color: var(--accent);
+      }
+      .option:has(:checked) {
+        font-weight: 750;
+        box-shadow:
+          inset 0 0 0 2px var(--accent),
+          inset 0 0 0 3px color-mix(in srgb, var(--on) 60%, transparent);
+      }
+      #extras {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      #extras summary {
+        min-height: 61px;
+        gap: 10px;
+      }
+      .expand {
+        margin-left: auto;
+        transition: transform 0.2s ease-out;
+      }
+      details[open] > summary .expand {
+        transform: rotate(180deg);
+      }
+      .options {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      .options .option {
+        font-size: 0.875rem;
+        padding: 6px 12px;
+        flex: auto;
+      }
+      #choices > div {
+        margin: 8px 0 20px;
+      }
+      textarea,
+      select {
+        margin: 8px 0 16px;
+        width: 100%;
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        background: var(--panel);
+        padding: 10px;
+      }
+      textarea {
+        min-height: 100px;
+        resize: vertical;
+      }
+      textarea::placeholder {
+        color: var(--muted);
+      }
+      .save-bar {
+        position: sticky;
+        bottom: var(--nav);
+        background: var(--panel);
+        padding: 22px var(--pad) 24px;
+        margin-inline: calc(-1 * var(--pad));
+        border-radius: 0 0 16px 16px;
+        z-index: 1;
+      }
+      #extras[open] + .save-bar {
+        border-top: 1px solid var(--line);
+      }
+      #extras[open] {
+        border-bottom: 0;
+      }
+      .save-actions {
+        gap: 12px;
+      }
+      #delete,
+      .error {
+        color: var(--danger) !important;
+      }
+      .primary {
+        min-height: 49px;
+        font-size: 1rem;
+        padding: 0 20px;
+        border-radius: 11px;
+      }
+      #save {
+        flex: 1;
+      }
+      [role="status"],
+      #storage-error {
+        font-size: 0.875rem;
+        color: var(--accent);
+        margin: 10px 0;
+        overflow-wrap: anywhere;
+      }
+      #entry-status {
+        margin: 0 0 10px;
+        text-align: center;
+      }
+      #range {
+        display: flex;
+        background: var(--base);
+        border-radius: 10px;
+        padding: 3px;
+      }
+      #range button {
+        min-height: 34px;
+        min-width: 42px;
+        padding: 0 7px;
+        color: var(--muted);
+        font-size: 0.84rem;
+        border-radius: 8px;
+      }
+      #range button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--on);
+      }
+      #period {
+        margin-top: 4px;
+      }
+      #empty-chart {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.93rem;
+      }
+      .landscape {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 14px auto 17px;
+        border-radius: 10px;
+      }
+      #empty-chart p {
+        max-width: 31ch;
+        margin: auto;
+        text-wrap: balance;
+      }
+      #chart {
+        width: 100%;
+        display: block;
+        margin: 20px 0 10px;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .legend {
+        gap: 8px 16px;
+        justify-content: center;
+        flex-wrap: wrap;
+        font-size: 0.8rem;
+      }
+      .legend span {
+        gap: 6px;
+      }
+      .legend span:before {
+        content: "";
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        background: var(--tone);
+        border-radius: 50%;
+      }
+      #day-scrub {
+        margin: 14px 0 0;
+        width: 100%;
+        height: 24px;
+        cursor: pointer;
+      }
+      #day-values {
+        font-size: 0.84rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        margin: 4px 0 16px;
+        text-wrap: balance;
+      }
+      dl > div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      dd {
+        font-weight: 650;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.9rem;
+      }
+      .explain summary {
+        font-size: 0.82rem;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        min-height: 32px;
+        color: var(--accent);
+      }
+      #copy {
+        font-size: 0.84rem;
+        padding: 0 4px;
+      }
+      #history:not(:empty) {
+        margin-top: 12px;
+      }
+      .record {
+        border-top: 1px solid var(--line);
+      }
+      .record summary {
+        gap: 10px;
+        min-height: 58px;
+        font-size: 0.88rem;
+      }
+      .record summary time {
+        margin-right: auto;
+      }
+      .history-score {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 35px;
+        font-variant-numeric: tabular-nums;
+      }
+      .history-score svg {
+        max-width: 17px;
+        max-height: 17px;
+        color: var(--tone);
+      }
+      .record .expand {
+        margin: 0;
+      }
+      .detail-data {
+        font-size: 0.85rem;
+        line-height: 1.7;
+      }
+      .note {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        margin: 10px 0;
+      }
+      .edit {
+        margin: 8px 0 12px;
+        background: var(--soft);
+        color: var(--accent);
+      }
+      #more {
+        width: 100%;
+        margin-top: 12px;
+      }
+      footer {
+        margin: 24px auto;
+        font-size: 0.8rem;
+        text-align: center;
+        max-width: 70ch;
+      }
+      dialog {
+        width: min(94vw, 470px);
+        max-height: 90dvh;
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: #0d241f66;
+      }
+      dialog p {
+        margin: 10px 0 16px;
+      }
+      dialog label {
+        display: block;
+        margin-top: 10px;
+        font-size: 0.88rem;
+      }
+      #import-help {
+        margin-top: -6px;
+      }
+      #import,
+      #export {
+        width: 100%;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      @media (hover: hover) {
+        button:hover:not(:disabled, .primary),
+        summary:hover,
+        .option:hover:not(:has(:checked)) {
+          background: var(--soft);
+        }
+        .primary:hover {
+          filter: brightness(0.92);
+        }
+      }
+      @media (max-width: 1060px) {
+        :root {
+          --pad: 21px;
+        }
+        .layout {
+          gap: 16px;
+          grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr);
+        }
+        .scale {
+          gap: 4px;
+        }
+      }
+      @media (max-width: 850px) {
+        :root {
+          --nav: calc(65px + env(safe-area-inset-bottom));
+          --pad: 22px;
+        }
+        .wrap {
+          width: min(94%, 620px);
+        }
+        body {
+          padding-bottom: var(--nav);
+        }
+        header .bar {
+          min-height: 64px;
+        }
+        .brand {
+          font-size: 1.5rem;
+          gap: 8px;
+        }
+        .mark {
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+        }
+        #settings {
+          border: 0;
+          background: none;
+          padding: 0;
+          min-width: 44px;
+        }
+        #settings span {
+          display: none;
+        }
+        #entry-head {
+          margin: 22px 0 18px;
+        }
+        h1 {
+          font-size: 2rem;
+        }
+        .layout,
+        .side {
+          display: block;
+        }
+        body[data-view="entry"] .side,
+        body:not([data-view="entry"]) [data-section="entry"],
+        body:not([data-view="trends"]) [data-section="trends"],
+        body:not([data-view="history"]) [data-section="history"] {
+          display: none;
+        }
+        .side {
+          margin-top: 20px;
+        }
+        nav {
+          position: fixed;
+          display: flex;
+          inset: auto 0 0;
+          z-index: 2;
+          height: var(--nav);
+          background: var(--panel);
+          padding-bottom: env(safe-area-inset-bottom);
+          border-top: 1px solid var(--line);
+        }
+        nav button {
+          flex: 1;
+          flex-direction: column;
+          gap: 3px;
+          color: var(--muted);
+          font-size: 0.76rem;
+          border-radius: 0;
+        }
+        nav button[aria-current] {
+          color: var(--accent);
+          background: var(--soft);
+          font-weight: 750;
+        }
+        nav button:focus-visible {
+          outline-offset: -3px;
+        }
+        .save-bar {
+          padding-block: 14px;
+        }
+        #range button {
+          min-height: 40px;
+        }
+        footer {
+          margin: 18px auto;
+        }
+      }
+      @media (max-width: 605px) {
+        :root {
+          --pad: 16px;
+        }
+        .wrap {
+          width: calc(100% - 24px);
+        }
+        header .bar {
+          gap: 6px;
+        }
+        .privacy {
+          font-size: 0.73rem;
+          gap: 4px;
+        }
+        .privacy svg {
+          max-width: 14px;
+        }
+        #entry-head {
+          flex-wrap: wrap;
+          margin: 18px 0 12px;
+          gap: 14px;
+        }
+        h1 {
+          font-size: 1.85rem;
+        }
+        h2 {
+          font-size: 1.45rem;
+        }
+        .date-controls,
+        .date-group,
+        #pick-date {
+          flex: auto;
+        }
+        .date-controls {
+          gap: 4px;
+        }
+        #pick-date {
+          min-width: 0;
+          padding: 0 2px;
+          gap: 6px;
+          font-size: 0.86rem;
+        }
+        #today {
+          padding: 0 5px;
+          font-size: 0.83rem;
+        }
+        #scales {
+          gap: 18px;
+          margin: 19px 0 21px;
+        }
+        .scale {
+          gap: 3px;
+          margin-top: 7px;
+        }
+        .option {
+          border-radius: 7px;
+          font-size: 0.92rem;
+        }
+        .hint,
+        .score-title {
+          font-size: 0.89rem;
+        }
+        #extras summary {
+          min-height: 54px;
+          font-size: 0.88rem;
+          gap: 7px;
+        }
+        #delete {
+          padding: 0 6px;
+          font-size: 0.84rem;
+        }
+        #save {
+          padding-inline: 6px;
+        }
+        footer {
+          padding-inline: 10px;
+          font-size: 0.75rem;
+        }
+      }
+      @media (max-width: 375px) {
+        :root {
+          --pad: 12px;
+        }
+        .privacy {
+          display: none;
+        }
+        .scale {
+          gap: 2px;
+        }
+        .legend,
+        .record summary {
+          gap: 6px;
+          font-size: 0.76rem;
+        }
+        #range button {
+          min-width: 36px;
+        }
+        #pick-date svg {
+          display: none;
+        }
+        #detail-count {
+          display: none;
+        }
+      }
+      @media (max-height: 460px) {
+        .save-bar {
+          position: static;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #101d19;
+          --panel: #192a24;
+          --ink: #edf5eb;
+          --muted: #b1c8be;
+          --base: #22372e;
+          --edge: #4a6358;
+          --line: #364f43;
+          --accent: #91dbbb;
+          --on: #0f362a;
+          --soft: #29483b;
+          --danger: #ffa997;
+          --morning: #f7b66f;
+          --walk: #87d5b4;
+          --evening: #bec1ff;
+          --sun: #e9b576;
+          --far: #607b6b;
+          --mid: #49695c;
+          --near: #325b51;
+          --front: #274c44;
+          --land-line: #396957;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .expand {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body data-view="entry">
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 13h5l4-9 5 16 3-7h5" /></symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="11" rx="3" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+      </symbol>
+      <symbol id="gear" viewBox="0 0 24 24">
+        <path
+          d="M10 2h4l.7 2.6 2.3 1.3 2.6-.7 2 3.5-1.9 1.9v2.8l1.9 1.9-2 3.5-2.6-.7-2.3 1.3L14 22h-4l-.7-2.6L7 18.1l-2.6.7-2-3.5 1.9-1.9v-2.8L2.4 8.7l2-3.5 2.6.7 2.3-1.3z"
+        />
+        <circle cx="12" cy="12" r="3.4" />
+      </symbol>
+      <symbol id="calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4m10-4v4M3 10h18M8 15h2" />
+      </symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="sunrise" viewBox="0 0 24 24">
+        <path d="M2 17h20M5 21h14M6 17a6 6 0 1 1 12 0M12 3v4M2 8l3 3m17-3-3 3" />
+      </symbol>
+      <symbol id="walking" viewBox="0 0 24 24">
+        <circle cx="14" cy="4" r="1.9" />
+        <path d="m5 13 2-4 5-2 4 5 4 1m-8-6-2 7 5 3 1 5M10 14l-2 5-4 3" />
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14zM18 2v6m-3-3h6" />
+      </symbol>
+      <symbol id="notes-icon" viewBox="0 0 24 24">
+        <path d="M14 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-7M10 11l8.5-8.5 3 3L13 14l-4 1z" />
+      </symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+      <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="plot" viewBox="0 0 24 24"><path d="M3 3v17h18M7 14l4-5 4 3 6-8" /></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v6l3 2" /></symbol>
+      <symbol id="copy-icon" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M4 15H3V5a2 2 0 0 1 2-2h10v1" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <span class="mark"
+            ><svg aria-hidden="true"><use href="#pulse" /></svg></span
+          >Backtrack
+        </div>
+        <div class="privacy">
+          <svg aria-hidden="true"><use href="#lock" /></svg>Stored in this browser
+        </div>
+        <button id="settings" aria-label="Settings and backups" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#gear" /></svg><span>Settings</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <p id="storage-error" role="alert" class="error"></p>
+      <div id="entry-head" class="bar" data-section="entry">
+        <h1 id="entry-title" tabindex="-1">Daily check-in</h1>
+        <div class="date-controls">
+          <button id="today" hidden>Today</button>
+          <div class="date-group">
+            <button id="prev" aria-label="Previous day">
+              <svg class="left" aria-hidden="true"><use href="#chevron" /></svg>
+            </button>
+            <button id="pick-date" aria-label="Choose entry date">
+              <svg aria-hidden="true"><use href="#calendar" /></svg
+              ><span id="date-text" aria-live="polite"></span>
+            </button>
+            <input type="date" aria-label="Entry date" id="date" tabindex="-1" class="sr-only" />
+            <button id="next" aria-label="Next day">
+              <svg class="right" aria-hidden="true"><use href="#chevron" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="layout">
+        <section class="panel entry" data-section="entry" aria-labelledby="entry-title">
+          <form id="entry-form">
+            <h2>Pain levels</h2>
+            <p class="hint" id="scale-hint">0 is no pain. 10 is the worst pain imaginable.</p>
+            <div id="scales"></div>
+            <details id="extras">
+              <summary>
+                <svg aria-hidden="true"><use href="#notes-icon" /></svg>Stiffness, sleep &amp; notes<span
+                  id="detail-count"
+                ></span
+                ><svg aria-hidden="true" class="expand"><use href="#chevron" /></svg>
+              </summary>
+              <div id="choices"></div>
+              <label for="notes">Notes <span class="hint">(optional)</span></label>
+              <textarea
+                id="notes"
+                name="notes"
+                maxlength="2000"
+                placeholder="Activity, sleep, pain location or anything unusual"
+              ></textarea>
+            </details>
+            <div class="save-bar">
+              <p id="entry-status" role="status"></p>
+              <div class="save-actions">
+                <button type="button" id="delete" hidden>Delete entry</button>
+                <button type="submit" class="primary" id="save">
+                  <svg aria-hidden="true"><use href="#tick" /></svg><span>Save entry</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+        <div class="side">
+          <section class="panel trends" data-section="trends" aria-labelledby="trend-title">
+            <div class="bar">
+              <h2 id="trend-title" tabindex="-1">Pain trends</h2>
+              <div id="range" role="group" aria-label="Chart period">
+                <button data-days="7" aria-label="7 days" aria-pressed="false">7d</button
+                ><button data-days="30" aria-label="30 days" aria-pressed="true">30d</button
+                ><button data-days="90" aria-label="90 days" aria-pressed="false">90d</button>
+              </div>
+            </div>
+            <p class="hint" id="period"></p>
+            <div id="empty-chart">
+              <svg
+                class="landscape"
+                viewBox="0 0 420 134"
+                aria-hidden="true"
+                preserveAspectRatio="xMidYMax slice"
+              >
+                <defs>
+                  <clipPath id="sky"><path d="M0 0H420V74Q318 45 209 91Q105 42 0 81Z" /></clipPath>
+                </defs>
+                <g clip-path="url(#sky)" fill="none" stroke="var(--sun)" stroke-width="1">
+                  <circle cx="219" cy="80" r="36" fill="var(--sun)" />
+                  <circle cx="219" cy="80" r="45" opacity=".65" />
+                  <circle cx="219" cy="80" r="54" opacity=".4" />
+                </g>
+                <path fill="var(--far)" d="M0 68C98 27 142 96 236 78S332 28 420 58V134H0Z" />
+                <path fill="var(--mid)" d="M0 77C131 28 209 129 315 90Q380 65 420 70V134H0Z" />
+                <path fill="var(--near)" d="M0 105C85 76 132 115 218 108S354 67 420 79V134H0Z" />
+                <path fill="var(--front)" d="M0 90C87 65 151 127 263 115S370 93 420 98V134H0Z" />
+                <g stroke="var(--land-line)" stroke-width="1.2" fill="none">
+                  <path
+                    d="M0 94C87 69 151 131 263 119S370 97 420 102M0 100C87 75 151 137 263 125S370 103 420 108M0 106C87 81 151 143 263 131S370 109 420 114M0 112C87 87 151 149 263 137S370 115 420 120"
+                  />
+                </g>
+              </svg>
+              <p id="trend-prompt"></p>
+            </div>
+            <div id="chart-data" hidden>
+              <svg id="chart" viewBox="0 0 360 170" role="img"></svg>
+              <div class="legend">
+                <span class="morning">Waking</span><span class="walk">After walk</span
+                ><span class="evening">Before bed</span>
+              </div>
+              <label class="sr-only" for="day-scrub">Explore daily scores</label>
+              <input id="day-scrub" type="range" min="0" step="1" />
+              <p id="day-values"></p>
+              <dl id="metrics"></dl>
+              <details class="explain">
+                <summary>How to read your trends</summary>
+                <p>
+                  Gaps mean no score was recorded. Overlapping scores share a marker. Select a day to see all
+                  three values. The change after walking compares waking and walking scores from the same day.
+                  It doesn’t establish cause.
+                </p>
+              </details>
+            </div>
+          </section>
+          <section class="panel history" data-section="history" aria-labelledby="history-title">
+            <div class="bar">
+              <h2 id="history-title" tabindex="-1">Entry history</h2>
+              <button id="copy" hidden>
+                <svg aria-hidden="true"><use href="#copy-icon" /></svg>Copy report
+              </button>
+            </div>
+            <p id="copy-status" role="status"></p>
+            <p class="hint" id="empty-history">Your saved check-ins will appear here.</p>
+            <div id="history"></div>
+            <button id="more" hidden>Show more entries</button>
+          </section>
+        </div>
+      </div>
+      <footer>
+        This diary helps you track symptoms to discuss with a clinician. It doesn’t diagnose or replace
+        medical assessment.
+      </footer>
+    </main>
+    <nav aria-label="Diary">
+      <button data-page="entry" aria-current="page">
+        <svg aria-hidden="true"><use href="#calendar" /></svg><span id="entry-tab">Today</span>
+      </button>
+      <button data-page="trends">
+        <svg aria-hidden="true"><use href="#plot" /></svg>Trends
+      </button>
+      <button data-page="history">
+        <svg aria-hidden="true"><use href="#clock" /></svg>History
+      </button>
+    </nav>
+    <dialog id="preferences" aria-labelledby="settings-title">
+      <div class="bar">
+        <h2 id="settings-title">Settings &amp; backups</h2>
+        <button id="close" aria-label="Close settings">
+          <svg aria-hidden="true"><use href="#close-icon" /></svg>
+        </button>
+      </div>
+      <p>
+        Entries are saved in this browser only. Anyone with access to this browser profile may be able to read
+        them.
+      </p>
+      <h3>Back up your diary</h3>
+      <p>
+        Export before switching browsers, changing devices or clearing site data. Keep the file private. It
+        contains unencrypted health information.
+      </p>
+      <button id="export" class="primary">Export JSON</button>
+      <h3>Restore a backup</h3>
+      <label for="import-mode">Import behavior</label>
+      <select id="import-mode">
+        <option value="merge">Merge entries</option>
+        <option value="replace">Replace all entries</option>
+      </select>
+      <p id="import-help"></p>
+      <button id="import">Import JSON</button>
+      <input id="file" type="file" accept=".json,application/json" hidden />
+      <p id="backup-status" role="status"></p>
+    </dialog>
+    <script>
+      "use strict";
+      const KEY = "backtrack:v1",
+        FIELDS = ["morning", "walk", "evening", "stiffness", "wake", "notes"],
+        SCORES = FIELDS.slice(0, 3),
+        STIFFNESS = ["", "None", "Under 15 min", "15–30 min", "30–60 min", "Over 60 min"],
+        WAKE = ["", "Yes", "No"];
+      const $ = (id) => document.getElementById(id),
+        blank = () => ({ morning: null, walk: null, evening: null, stiffness: "", wake: "", notes: "" });
+      let entries = Object.create(null),
+        activeDate = "",
+        dirty = false,
+        storageReadable = true;
+      function localDate(d = new Date()) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      function shift(date, days) {
+        const d = new Date(date + "T12:00:00");
+        d.setDate(d.getDate() + days);
+        return localDate(d);
+      }
+      function validDate(s) {
+        return (
+          typeof s === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+          !Number.isNaN(new Date(s + "T12:00:00").getTime()) &&
+          localDate(new Date(s + "T12:00:00")) === s
+        );
+      }
+      function validScore(v) {
+        return v === null || (Number.isInteger(v) && v >= 0 && v <= 10);
+      }
+      function validate(data) {
+        if (
+          !data ||
+          data.format !== "backtrack" ||
+          data.version !== 1 ||
+          !Array.isArray(data.entries) ||
+          data.entries.length > 50000
+        )
+          throw Error("Unsupported or invalid Backtrack backup.");
+        const result = Object.create(null);
+        for (const e of data.entries) {
+          if (
+            !e ||
+            !validDate(e.date) ||
+            Object.hasOwn(result, e.date) ||
+            !SCORES.every((k) => validScore(e[k])) ||
+            !STIFFNESS.includes(e.stiffness) ||
+            !WAKE.includes(e.wake) ||
+            typeof e.notes !== "string" ||
+            e.notes.length > 2000
+          )
+            throw Error("Invalid or duplicate entry in backup. Nothing was changed.");
+          result[e.date] = Object.fromEntries(FIELDS.map((k) => [k, e[k]]));
+        }
+        return result;
+      }
+      function payload(data = entries) {
+        return {
+          format: "backtrack",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          entries: Object.keys(data)
+            .sort()
+            .map((date) => ({ date, ...data[date] })),
+        };
+      }
+      function status(id, message, error = false) {
+        $(id).textContent = message;
+        $(id).classList.toggle("error", error);
+      }
+      function persist(next, where) {
+        if (!storageReadable) {
+          status(
+            where,
+            "Storage is unavailable or unreadable. Export any accessible entries before attempting recovery.",
+            true,
+          );
+          return false;
+        }
+        try {
+          localStorage.setItem(KEY, JSON.stringify(payload(next)));
+          entries = next;
+          return true;
+        } catch (e) {
+          status(where, "Could not save to browser storage. Your existing data was not changed.", true);
+          return false;
+        }
+      }
+      function readStorage() {
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (raw !== null) entries = validate(JSON.parse(raw));
+        } catch (e) {
+          storageReadable = false;
+          status(
+            "backup-status",
+            "Browser storage could not be read. Existing stored data has not been overwritten.",
+            true,
+          );
+        }
+      }
+      function fmt(v) {
+        return v === null || v === "" || v === undefined ? "—" : String(v);
+      }
+      function mean(a) {
+        return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+      }
+      const ns = "http://www.w3.org/2000/svg";
+      function el(name, attrs = {}, content) {
+        const n = document.createElementNS(ns, name);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        if (content !== undefined) n.textContent = content;
+        return n;
+      }
+      const labels = ["On waking", "After walking", "Before bed"];
+      const icons = ["sunrise", "walking", "moon"];
+      const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+      const fullDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+      const formatDate = (date, formatter = fullDate) => formatter.format(new Date(date + "T12:00:00"));
+      function node(tag, className, content) {
+        const item = document.createElement(tag);
+        if (className) item.className = className;
+        if (content !== undefined) item.textContent = content;
+        return item;
+      }
+      function icon(name, className = "") {
+        const svg = el("svg", { "aria-hidden": "true", class: className });
+        svg.append(el("use", { href: "#" + name }));
+        return svg;
+      }
+      function buildChoices(key, label, values, iconName) {
+        const group = node("div", key);
+        group.setAttribute("role", "radiogroup");
+        group.setAttribute("aria-labelledby", key + "-label");
+        if (iconName) group.setAttribute("aria-describedby", "scale-hint");
+        const top = node("div", "score-title");
+        const title = node("span");
+        title.id = key + "-label";
+        if (iconName) title.append(icon(iconName));
+        title.append(label);
+        const clear = node("button", "clear", "Clear");
+        clear.id = key + "-clear";
+        clear.type = "button";
+        clear.setAttribute("aria-label", "Clear " + label.toLowerCase());
+        clear.addEventListener("click", () => {
+          const picked = group.querySelector(":checked");
+          if (picked) {
+            picked.checked = false;
+            picked.focus();
+            updateDraft();
+          }
+        });
+        top.append(title, clear);
+        const options = node("div", iconName ? "scale" : "options");
+        for (const value of values) {
+          const option = node("label", "option");
+          const input = node("input");
+          input.type = "radio";
+          input.name = key;
+          input.value = value;
+          option.append(input, String(value));
+          options.append(option);
+        }
+        group.append(top, options);
+        $(iconName ? "scales" : "choices").append(group);
+      }
+      SCORES.forEach((key, i) =>
+        buildChoices(
+          key,
+          labels[i],
+          Array.from({ length: 11 }, (_, n) => n),
+          icons[i],
+        ),
+      );
+      buildChoices("stiffness", "Morning stiffness", STIFFNESS.slice(1));
+      buildChoices("wake", "Did pain wake you during the night?", WAKE.slice(1));
+
+      function readForm() {
+        const data = new FormData($("entry-form"));
+        return Object.fromEntries(
+          FIELDS.map((k) => {
+            const value = data.get(k);
+            return [k, SCORES.includes(k) ? (value === null ? null : Number(value)) : (value ?? "")];
+          }),
+        );
+      }
+      function reflectForm(record) {
+        for (const key of FIELDS.slice(0, 5))
+          $(key + "-clear").hidden = record[key] === null || record[key] === "";
+        const count = [record.stiffness, record.wake, record.notes].filter(Boolean).length;
+        $("detail-count").textContent = count ? "(" + count + ")" : "";
+        const existing = Object.hasOwn(entries, activeDate);
+        $("delete").hidden = !existing;
+        $("save").querySelector("span").textContent = existing
+          ? dirty
+            ? "Save changes"
+            : "Saved"
+          : "Save entry";
+        $("save").disabled = !storageReadable || (existing && !dirty);
+      }
+      function updateDraft() {
+        const record = readForm(),
+          initial = entries[activeDate] || blank();
+        dirty = FIELDS.some((k) => record[k] !== initial[k]);
+        reflectForm(record);
+        status("entry-status", dirty ? "Unsaved changes" : "");
+      }
+      $("entry-form").addEventListener("input", updateDraft);
+      function updateDate() {
+        const today = localDate(),
+          isToday = activeDate === today;
+        $("today").hidden = isToday;
+        $("entry-tab").textContent = isToday ? "Today" : "Check-in";
+        $("date-text").textContent =
+          (isToday ? "Today, " : "") + formatDate(activeDate, isToday ? weekday : fullDate);
+        $("pick-date").setAttribute("aria-label", "Choose entry date, " + formatDate(activeDate));
+      }
+      function loadDate(date) {
+        const changed = activeDate !== date;
+        activeDate = date;
+        $("date").value = date;
+        updateDate();
+        const entry = entries[date] || blank();
+        for (const input of $("entry-form").querySelectorAll("input[type=radio]"))
+          input.checked = input.value === String(entry[input.name]);
+        $("notes").value = entry.notes;
+        if (changed) $("extras").open = false;
+        dirty = false;
+        reflectForm(entry);
+        status("entry-status", "");
+        render();
+      }
+      function navigate(date) {
+        if (!validDate(date) || date === activeDate) {
+          $("date").value = activeDate;
+          return date === activeDate;
+        }
+        if (dirty && !confirm("Discard unsaved changes?")) {
+          $("date").value = activeDate;
+          return false;
+        }
+        loadDate(date);
+        return true;
+      }
+      $("pick-date").onclick = () => {
+        try {
+          $("date").showPicker();
+        } catch {
+          $("pick-date").hidden = true;
+          $("date").classList.add("fallback");
+          $("date").tabIndex = 0;
+          $("date").focus();
+        }
+      };
+      $("date").onchange = () => navigate($("date").value);
+      $("today").onclick = () => navigate(localDate());
+      $("prev").onclick = () => navigate(shift(activeDate, -1));
+      $("next").onclick = () => navigate(shift(activeDate, 1));
+      function showView(view) {
+        document.body.dataset.view = view;
+        for (const button of document.querySelectorAll("nav button")) {
+          if (button.dataset.page === view) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        }
+        $({ entry: "entry-title", trends: "trend-title", history: "history-title" }[view]).focus({
+          preventScroll: true,
+        });
+        window.scrollTo(0, 0);
+      }
+      for (const button of document.querySelectorAll("nav button"))
+        button.onclick = () => showView(button.dataset.page);
+      $("entry-form").onsubmit = (e) => {
+        e.preventDefault();
+        const record = readForm();
+        if (!SCORES.every((k) => validScore(record[k])) || !validDate(activeDate)) return;
+        if (!FIELDS.some((k) => record[k] !== null && record[k] !== "")) {
+          status("entry-status", "Record at least one value before saving.", true);
+          return;
+        }
+        if (persist({ ...entries, [activeDate]: record }, "entry-status")) {
+          loadDate(activeDate);
+          status("entry-status", "Saved in this browser.");
+        }
+      };
+      $("delete").onclick = () => {
+        if (!confirm("Delete the entry for " + formatDate(activeDate) + "?")) return;
+        const next = { ...entries };
+        delete next[activeDate];
+        if (persist(next, "entry-status")) {
+          loadDate(activeDate);
+          status("entry-status", "Entry deleted.");
+        }
+      };
+
+      let days = 30;
+      for (const button of $("range").children)
+        button.onclick = () => {
+          days = Number(button.dataset.days);
+          for (const choice of $("range").children)
+            choice.setAttribute("aria-pressed", String(choice === button));
+          renderChart();
+        };
+      function metric(name, value) {
+        const row = node("div");
+        row.append(node("dt", "", name), node("dd", "", value));
+        $("metrics").append(row);
+      }
+      function renderChart() {
+        const end = activeDate > localDate() ? activeDate : localDate();
+        const start = shift(end, 1 - days);
+        const dates = Array.from({ length: days }, (_, i) => shift(start, i));
+        const records = dates.map((d) => entries[d]).filter(Boolean);
+        const populated = records.some((r) => SCORES.some((k) => r[k] !== null));
+        $("period").textContent =
+          formatDate(start, start.slice(0, 4) === end.slice(0, 4) ? shortDate : fullDate) +
+          " – " +
+          formatDate(end);
+        $("empty-chart").hidden = populated;
+        $("chart-data").hidden = !populated;
+        const svg = $("chart");
+        svg.replaceChildren();
+        if (!populated) {
+          $("trend-prompt").textContent = records.length
+            ? records.length +
+              " " +
+              (records.length === 1 ? "day logged" : "days logged") +
+              ". Add a pain score to see your trend."
+            : Object.keys(entries).length
+              ? "No scores in this period. Check your entry history for other dates."
+              : "Save your first pain score to start seeing trends here.";
+          return;
+        }
+        const avg = mean(records.map((e) => e.morning).filter((v) => v !== null));
+        const paired = records.filter((e) => e.morning !== null && e.walk !== null);
+        const difference = mean(paired.map((e) => e.walk - e.morning));
+        $("metrics").replaceChildren();
+        metric("Days logged", records.length + " of " + days);
+        metric("Average waking pain", avg === null ? "—" : avg.toFixed(1) + " / 10");
+        metric(
+          "Average change after walk",
+          difference === null
+            ? "—"
+            : difference === 0
+              ? "No change"
+              : Math.abs(difference).toFixed(1) + (difference < 0 ? " lower" : " higher"),
+        );
+        const x = (i) => 27 + (324 * i) / (days - 1),
+          y = (v) => 143 - v * 13.2;
+        svg.setAttribute(
+          "aria-label",
+          "Pain trends for " + days + " days. Explore daily scores with the slider below.",
+        );
+        for (let v = 0; v <= 10; v += 2) {
+          svg.append(
+            el("line", { x1: 27, y1: y(v), x2: 351, y2: y(v), stroke: "var(--line)" }),
+            el(
+              "text",
+              { x: 17, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" },
+              v,
+            ),
+          );
+        }
+        for (const i of [0, Math.floor((days - 1) / 2), days - 1]) {
+          svg.append(
+            el(
+              "text",
+              {
+                x: x(i),
+                y: 164,
+                "text-anchor": i === 0 ? "start" : i === days - 1 ? "end" : "middle",
+                "font-size": 11,
+                fill: "var(--muted)",
+              },
+              formatDate(dates[i], shortDate),
+            ),
+          );
+        }
+        const cursor = el("line", { y1: 5, y2: 148, stroke: "var(--muted)", "stroke-dasharray": "3 3" });
+        svg.append(cursor);
+        // Draw connections first. A gap breaks the line, even when it lasts only one day.
+        for (const key of SCORES) {
+          let path = "",
+            connected = false;
+          dates.forEach((date, i) => {
+            const value = entries[date]?.[key];
+            if (value == null) {
+              connected = false;
+              return;
+            }
+            path += (connected ? "L" : "M") + x(i) + " " + y(value);
+            connected = true;
+          });
+          svg.append(
+            el("path", { d: path, stroke: "var(--" + key + ")", "stroke-width": 1.8, fill: "none" }),
+          );
+        }
+        let last = 0;
+        // Split a shared point into equal sectors so every recorded series stays visible.
+        dates.forEach((date, i) => {
+          if (!entries[date]) return;
+          const groups = new Map();
+          for (const key of SCORES) {
+            const v = entries[date][key];
+            if (v === null) continue;
+            if (!groups.has(v)) groups.set(v, []);
+            groups.get(v).push(key);
+          }
+          for (const [v, keys] of groups) {
+            last = i;
+            const r = days === 90 ? 1.8 : keys.length === 1 ? 3.4 : 5;
+            const marker = el("g", { transform: "translate(" + x(i) + " " + y(v) + ")" });
+            marker.append(
+              el(
+                "title",
+                {},
+                formatDate(date) +
+                  " · " +
+                  keys.map((k) => labels[SCORES.indexOf(k)]).join(", ") +
+                  " · " +
+                  v +
+                  "/10",
+              ),
+            );
+            const edge = (j) => {
+              const a = (2 * Math.PI * j) / keys.length - Math.PI / 2;
+              return r * Math.cos(a) + " " + r * Math.sin(a);
+            };
+            keys.forEach((key, j) => {
+              const fill = "var(--" + key + ")";
+              marker.append(
+                keys.length === 1
+                  ? el("circle", { r, fill })
+                  : el("path", {
+                      fill,
+                      d: "M0 0L" + edge(j) + "A" + r + " " + r + " 0 0 1 " + edge(j + 1) + "Z",
+                    }),
+              );
+            });
+            svg.append(marker);
+          }
+        });
+        const scrub = $("day-scrub");
+        scrub.max = days - 1;
+        scrub.value = last;
+        function inspectDay() {
+          const i = Number(scrub.value),
+            date = dates[i];
+          cursor.setAttribute("x1", x(i));
+          cursor.setAttribute("x2", x(i));
+          const text =
+            formatDate(date, shortDate) +
+            " · " +
+            SCORES.map((key, j) => ["Waking", "Walk", "Bed"][j] + " " + fmt(entries[date]?.[key])).join(
+              " · ",
+            );
+          $("day-values").textContent = text;
+          scrub.setAttribute("aria-valuetext", text);
+        }
+        scrub.oninput = inspectDay;
+        svg.onclick = (e) => {
+          const box = svg.getBoundingClientRect();
+          scrub.value = Math.round(((((e.clientX - box.left) * 360) / box.width - 27) * (days - 1)) / 324);
+          inspectDay();
+        };
+        inspectDay();
+      }
+      let historyLimit = 5;
+      function renderHistory() {
+        const dates = Object.keys(entries).sort().reverse();
+        $("history").replaceChildren();
+        $("empty-history").hidden = !!dates.length;
+        $("copy").hidden = !dates.length;
+        $("more").hidden = dates.length <= historyLimit;
+        for (const date of dates.slice(0, historyLimit)) {
+          const data = entries[date],
+            item = node("details", "record");
+          const summary = node("summary"),
+            time = node("time", "", formatDate(date));
+          time.dateTime = date;
+          summary.append(time);
+          SCORES.forEach((key, i) => {
+            const score = node("span", "history-score " + key, fmt(data[key]));
+            score.prepend(icon(icons[i]), node("span", "sr-only", labels[i] + " "));
+            summary.append(score);
+          });
+          summary.append(icon("chevron", "expand"));
+          item.append(summary);
+          for (const [label, value] of [
+            ...SCORES.map((k, i) => [labels[i], data[k] === null ? "" : data[k] + "/10"]),
+            ["Morning stiffness", data.stiffness],
+            ["Woke at night", data.wake],
+          ]) {
+            item.append(node("p", "detail-data", label + " · " + (value || "Not recorded")));
+          }
+          if (data.notes) item.append(node("p", "note", data.notes));
+          const edit = node("button", "edit", "Edit entry");
+          edit.setAttribute("aria-label", "Edit entry for " + formatDate(date));
+          edit.onclick = () => {
+            if (navigate(date)) showView("entry");
+          };
+          item.append(edit);
+          $("history").append(item);
+        }
+      }
+      $("more").onclick = () => {
+        const first = historyLimit;
+        historyLimit += 10;
+        renderHistory();
+        $("history").children[first]?.querySelector("summary").focus();
+      };
+      function render() {
+        renderChart();
+        renderHistory();
+        status("copy-status", "");
+        if (!storageReadable) {
+          status(
+            "storage-error",
+            "Browser storage could not be read. Saving is disabled. Check your browser settings and reload.",
+            true,
+          );
+          $("save").disabled = true;
+        }
+      }
+      $("settings").onclick = () => $("preferences").showModal();
+      $("close").onclick = () => $("preferences").close();
+      $("import-mode").onchange = () => {
+        const replace = $("import-mode").value === "replace";
+        status(
+          "import-help",
+          replace
+            ? "All saved entries will be replaced after confirmation."
+            : "Keep existing entries when dates match.",
+          replace,
+        );
+      };
+      $("import-mode").onchange();
+
+      $("export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(payload(), null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = `backtrack-${localDate()}.json`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status(
+          "backup-status",
+          dirty ? "Exported saved entries only. Your current edit is unsaved." : "Backup exported.",
+        );
+      });
+      $("import").addEventListener("click", () => $("file").click());
+      $("file").addEventListener("change", async () => {
+        const file = $("file").files[0];
+        $("file").value = "";
+        if (!file) return;
+        try {
+          if (file.size > 10000000) throw Error("Backup is too large (10 MB limit).");
+          const imported = validate(JSON.parse(await file.text()));
+          if (dirty && !confirm("Discard unsaved changes before importing?")) return;
+          const replace = $("import-mode").value === "replace";
+          if (
+            replace &&
+            !confirm(
+              "Replace all saved entries with this backup? Export your current entries first if needed.",
+            )
+          )
+            return;
+          const conflicts = Object.keys(imported).filter((d) => Object.hasOwn(entries, d)).length;
+          const next = replace ? imported : { ...imported, ...entries };
+          if (persist(next, "backup-status")) {
+            loadDate(activeDate);
+            status(
+              "backup-status",
+              replace
+                ? `Restored ${Object.keys(imported).length} entries.`
+                : `Imported ${Object.keys(imported).length - conflicts} new entries; kept ${conflicts} existing entries on matching dates.`,
+            );
+          }
+        } catch (e) {
+          status("backup-status", "Import failed: " + e.message, true);
+        }
+      });
+      $("copy").addEventListener("click", async () => {
+        const report = [
+          "Backtrack pain diary (0–10 scale)",
+          ...Object.keys(entries)
+            .sort()
+            .map((d) => {
+              const e = entries[d];
+              return `${d}: waking ${fmt(e.morning)}, after walking ${fmt(e.walk)}, before bed ${fmt(e.evening)}, stiffness ${fmt(e.stiffness)}, woke at night ${fmt(e.wake)}${e.notes ? "\nNotes: " + e.notes : ""}`;
+            }),
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(report);
+          status(
+            "copy-status",
+            dirty ? "Copied saved entries only. Current edit is unsaved." : "Report copied.",
+          );
+        } catch (e) {
+          status("copy-status", "Clipboard unavailable. Export a JSON backup instead.", true);
+        }
+      });
+      window.addEventListener("beforeunload", (e) => {
+        if (dirty) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+      window.addEventListener("storage", (e) => {
+        if (e.key !== KEY && e.key !== null) return;
+        try {
+          entries =
+            e.key === null || e.newValue === null ? Object.create(null) : validate(JSON.parse(e.newValue));
+          if (dirty) {
+            render();
+            status(
+              "entry-status",
+              "Saved data changed in another tab. Saving will replace the entry for this date.",
+              true,
+            );
+          } else loadDate(activeDate);
+        } catch (err) {
+          storageReadable = false;
+          render();
+          status(
+            "backup-status",
+            "Another tab changed storage to an unreadable value. Saving disabled.",
+            true,
+          );
+        }
+      });
+      readStorage();
+      loadDate(localDate());
+    </script>
+  </body>
+</html>
