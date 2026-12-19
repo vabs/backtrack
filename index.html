@@ -903,9 +903,53 @@
           transition: none;
         }
       }
+      body.locked {
+        padding: 0;
+      }
+      body.locked > :not(#access),
+      body:not(.locked) > #access {
+        display: none !important;
+      }
+      #access {
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+      }
+      #login {
+        width: min(100%, 390px);
+        padding: clamp(22px, 6vw, 34px);
+      }
+      #login .brand {
+        margin-bottom: 28px;
+      }
+      #login label {
+        font-weight: 600;
+      }
+      #password {
+        display: block;
+        width: 100%;
+        margin: 8px 0 16px;
+        background: var(--base);
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      #login button, #logout {
+        width: 100%;
+      }
+      #login .hint {
+        text-align: center;
+        margin: 14px 0 0;
+      }
+      #login-error:not(:empty) {
+        margin: 0 0 16px;
+        font-size: 0.9rem;
+      }
     </style>
+    <script src="/auth.js" defer></script>
   </head>
-  <body data-view="entry">
+  <body class="locked" data-view="entry">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
       <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 13h5l4-9 5 16 3-7h5" /></symbol>
       <symbol id="lock" viewBox="0 0 24 24">
@@ -945,6 +989,23 @@
         <path d="M4 15H3V5a2 2 0 0 1 2-2h10v1" />
       </symbol>
     </svg>
+    <main id="access">
+      <form id="login" class="panel" method="post" action="/login">
+        <h1 class="brand">
+          <span class="mark"><svg aria-hidden="true"><use href="#pulse" /></svg></span>
+          Backtrack
+        </h1>
+        <label for="password">Diary password</label>
+        <input id="password" type="password" name="password" autocomplete="current-password" required />
+        <p id="login-error" role="alert" class="error"></p>
+        <button class="primary">
+          <svg aria-hidden="true"><use href="#lock" /></svg>Unlock diary
+        </button>
+        <p class="hint">Stays unlocked for 48 hours.</p>
+        <noscript>Enable JavaScript to unlock your diary.</noscript>
+      </form>
+    </main>
+    <!-- diary -->
     <header>
       <div class="wrap bar">
         <div class="brand">
@@ -1113,6 +1174,7 @@
         Entries are saved in this browser only. Anyone with access to this browser profile may be able to read
         them.
       </p>
+      <button id="logout"><svg aria-hidden="true"><use href="#lock" /></svg>Lock diary</button>
       <h3>Back up your diary</h3>
       <p>
         Export before switching browsers, changing devices or clearing site data. Keep the file private. It
@@ -1769,5 +1831,6 @@
       readStorage();
       loadDate(localDate());
     </script>
+    <!-- /diary -->
   </body>
 </html>

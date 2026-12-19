@@ -1,2 +1,6 @@
 .serena/*
 .impeccable/*
+.env
+.env.*
+!.env.example
+sessions.sqlite*
